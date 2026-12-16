@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   ArrowUp,
+  Download,
   History,
   Menu,
   Settings,
@@ -16,6 +17,7 @@ import {
   type ProviderSettings,
 } from "@/lib/api/client";
 import { formatApiError } from "@/lib/api/errors";
+import { usePwaInstall } from "@/lib/hooks/use-pwa-install";
 import type { ResearchResponse } from "@/types/api";
 
 interface ChatMessage {
@@ -58,6 +60,7 @@ export default function HomePage() {
   const [providerSettings, setProviderSettings] =
     React.useState<ProviderSettings>(defaultProviderSettings);
   const [recent, setRecent] = React.useState<ResearchResponse[]>([]);
+  const { canInstall, install } = usePwaInstall();
   const bottomRef = React.useRef<HTMLDivElement | null>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 
@@ -218,6 +221,16 @@ export default function HomePage() {
               <span className="ml-auto h-2 w-2 rounded-full bg-emerald-400" />
             )}
           </button>
+          {canInstall && (
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[#ececec] hover:bg-white/10"
+            >
+              <Download className="h-[18px] w-[18px]" />
+              Install app
+            </button>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 pb-2">
@@ -277,11 +290,21 @@ export default function HomePage() {
             <Sparkles className="h-[18px] w-[18px]" />
             <span className="max-w-[260px] truncate">{chatTitle}</span>
           </div>
+          {canInstall && (
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="ml-auto mr-1 hidden h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-[#b4b4b4] hover:bg-white/10 hover:text-[#ececec] sm:flex"
+            >
+              <Download className="h-[18px] w-[18px]" />
+              Install app
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="API settings"
-            className="ml-auto flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-[#b4b4b4] hover:bg-white/10 hover:text-[#ececec]"
+            className={`${canInstall ? "" : "ml-auto"} flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-[#b4b4b4] hover:bg-white/10 hover:text-[#ececec]`}
           >
             <Settings className="h-[18px] w-[18px]" />
             <span className="hidden sm:inline">API settings</span>

@@ -49,6 +49,22 @@ Tavily supplies web evidence. OpenAI performs planning, extraction, synthesis, v
 7. Report agent generates a structured report using only validated references.
 8. User reviews the report and exports it.
 
+## Run the app locally
+
+- Start the API on `http://127.0.0.1:8000` (FastAPI, `apps/api`).
+- Start the web app on `http://127.0.0.1:3000` (Next.js, `apps/web`).
+- Open `http://127.0.0.1:3000` in Chrome.
+
+## Install as a desktop app (PWA)
+
+The web app is an installable Progressive Web App (PWA). It has a manifest, app icons, and a service worker.
+
+1. Open `http://127.0.0.1:3000` in Chrome.
+2. Click **Install app** in the sidebar or header. You can also use the install icon in the Chrome address bar.
+3. The chat opens in its own window like a desktop app.
+
+The backend must be running for chat replies. The app shell can still open offline.
+
 ## Repository
 
 See the project tree and phase-by-phase plan in `docs/IMPLEMENTATION_PLAN.md`.
