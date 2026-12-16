@@ -82,7 +82,7 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         status_code=exc.status_code,
         content={
             "detail": exc.message,
-            "error_code": exc.code,
+            "error_code": exc.error_code,
             "request_id": getattr(request.state, "request_id", None),
         },
     )

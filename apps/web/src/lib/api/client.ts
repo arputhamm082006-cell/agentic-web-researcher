@@ -49,11 +49,12 @@ async function handleResponse<T>(response: Response): Promise<T> {
     } catch {
       // ignore
     }
+    const body = errorBody as (ErrorResponse & { detail?: string }) | null;
     throw new ApiError(
       response.status,
-      errorBody?.error ?? `Request failed with status ${response.status}`,
-      errorBody?.code ?? "UNKNOWN_ERROR",
-      errorBody?.details ?? null,
+      body?.detail ?? body?.error ?? `Request failed with status ${response.status}`,
+      body?.code ?? "UNKNOWN_ERROR",
+      body?.details ?? null,
       response.headers.get("x-request-id") ?? null,
     );
   }
@@ -114,6 +115,39 @@ export async function getReadiness(): Promise<ReadinessResponse> {
 
 export async function getLiveness(): Promise<{ alive: boolean; request_id: string }> {
   return fetchJson("/health/live");
+}
+
+// ---------------------------------------------------------------------------
+// Chat endpoints (any OpenAI-compatible or Anthropic API)
+// ---------------------------------------------------------------------------
+
+export interface ChatMessagePayload {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface ProviderSettings {
+  provider: "openai" | "anthropic";
+  api_base?: string;
+  api_key?: string;
+  model?: string;
+  headers?: Record<string, string>;
+}
+
+export interface ChatResponse {
+  reply: string;
+  provider: string;
+  model: string;
+}
+
+export async function sendChat(
+  messages: ChatMessagePayload[],
+  provider?: ProviderSettings,
+): Promise<ChatResponse> {
+  return fetchJson<ChatResponse>("/chat", {
+    method: "POST",
+    body: JSON.stringify({ messages, provider }),
+  });
 }
 
 // ---------------------------------------------------------------------------

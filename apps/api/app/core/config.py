@@ -89,6 +89,22 @@ class Settings(BaseSettings):
     """OpenAI embedding model to use."""
     OPENAI_MAX_TOKEN_LIMIT: int = 8192
     """Maximum token limit for OpenAI completions."""
+    OPENAI_API_BASE: str = "https://api.openai.com/v1"
+    """Base URL for OpenAI-compatible APIs."""
+
+    # Generic LLM provider (any OpenAI-compatible or Anthropic API)
+    LLM_PROVIDER: str = "openai"
+    """Provider type: openai (OpenAI-compatible) or anthropic."""
+    LLM_API_BASE: str | None = None
+    """Base URL for the LLM API. Defaults per provider."""
+    LLM_API_KEY: str | None = None
+    """API key for the LLM provider. Falls back to OPENAI_API_KEY."""
+    LLM_MODEL: str | None = None
+    """Model name. Falls back to OPENAI_MODEL."""
+    LLM_SYSTEM_PROMPT: str = (
+        "You are a helpful research assistant. Give clear, accurate answers and say when you are unsure."
+    )
+    """Default system prompt for chat completions."""
 
     # Tavily
     TAVILY_API_KEY: str | None = None
@@ -260,7 +276,7 @@ class Settings(BaseSettings):
 
     def get_openai_api_base(self) -> str:
         """Get OpenAI API base URL."""
-        return "https://api.openai.com/v1"
+        return self.OPENAI_API_BASE or "https://api.openai.com/v1"
 
     def get_tavily_api_base(self) -> str:
         """Get Tavily API base URL."""

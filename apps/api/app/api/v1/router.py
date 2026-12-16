@@ -1,4 +1,4 @@
-from app.api.v1 import health, research
+from app.api.v1 import chat, health, research
 from app.core.config import get_settings
 from fastapi import APIRouter
 
@@ -13,6 +13,7 @@ router = APIRouter(
 
 # Include sub-routers
 router.include_router(health.router)
+router.include_router(chat.router, tags=["chat"])
 router.include_router(research.router, prefix="/research", tags=["research"])
 
 # Root endpoint for v1 API
@@ -34,6 +35,7 @@ router.include_router(research.router, prefix="/research", tags=["research"])
                             "health": "/v1/health",
                             "health_ready": "/v1/health/ready",
                             "health_live": "/v1/health/live",
+                            "chat": "/v1/chat",
                             "research": "/v1/research",
                             "research_create": "/v1/research",
                             "research_get": "/v1/research/{id}",
@@ -60,6 +62,7 @@ async def api_root() -> dict[str, object]:
             "health": "/v1/health",
             "health_ready": "/v1/health/ready",
             "health_live": "/v1/health/live",
+            "chat": "/v1/chat",
             "research": "/v1/research",
             "research_create": "/v1/research",
             "research_get": "/v1/research/{id}",

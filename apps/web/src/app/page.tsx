@@ -5,10 +5,16 @@ import {
   ArrowUp,
   History,
   Menu,
+  Settings,
   Sparkles,
   SquarePen,
+  X,
 } from "lucide-react";
-import { createResearch, listResearch } from "@/lib/api/client";
+import {
+  listResearch,
+  sendChat,
+  type ProviderSettings,
+} from "@/lib/api/client";
 import { formatApiError } from "@/lib/api/errors";
 import type { ResearchResponse } from "@/types/api";
 
@@ -19,6 +25,15 @@ interface ChatMessage {
   meta?: string;
   isError?: boolean;
 }
+
+const SETTINGS_STORAGE_KEY = "agentic-llm-settings";
+
+const defaultProviderSettings: ProviderSettings = {
+  provider: "openai",
+  api_base: "",
+  api_key: "",
+  model: "",
+};
 
 const suggestedPrompts = [
   "What are the main impacts of climate change on coastal cities?",
@@ -39,6 +54,9 @@ export default function HomePage() {
   const [input, setInput] = React.useState("");
   const [isSending, setIsSending] = React.useState(false);
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [providerSettings, setProviderSettings] =
+    React.useState<ProviderSettings>(defaultProviderSettings);
   const [recent, setRecent] = React.useState<ResearchResponse[]>([]);
   const bottomRef = React.useRef<HTMLDivElement | null>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -56,6 +74,22 @@ export default function HomePage() {
   }, [loadRecent]);
 
   React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<ProviderSettings>;
+        setProviderSettings({
+          ...defaultProviderSettings,
+          ...saved,
+          provider: saved.provider === "anthropic" ? "anthropic" : "openai",
+        });
+      }
+    } catch {
+      // Ignore broken local settings; the modal can save them again.
+    }
+  }, []);
+
+  React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isSending]);
 
@@ -65,6 +99,26 @@ export default function HomePage() {
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [input]);
+
+  const saveSettings = (next: ProviderSettings) => {
+    setProviderSettings(next);
+    try {
+      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Storage may be blocked; settings still work for this session.
+    }
+    setSettingsOpen(false);
+  };
+
+  const clearSettings = () => {
+    setProviderSettings(defaultProviderSettings);
+    try {
+      window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setSettingsOpen(false);
+  };
 
   const startNewChat = () => {
     setMessages([]);
@@ -84,28 +138,34 @@ export default function HomePage() {
     ]);
     setIsSending(true);
 
+    const history = [
+      ...messages
+        .filter((message) => !message.isError)
+        .map((message) => ({
+          role: message.role,
+          content: message.content,
+        })),
+      { role: "user" as const, content: query },
+    ];
+
     try {
-      const result = await createResearch({
-        query,
-        title: query.slice(0, 80),
-      });
+      const result = await sendChat(history, providerSettings);
       setMessages((prev) => [
         ...prev,
         {
           id: nextId("assistant"),
           role: "assistant",
-          content: `I started a research run for "${result.title}".`,
-          meta: `Status: ${result.status} · ID: ${result.id}`,
+          content: result.reply,
+          meta: `${result.provider} · ${result.model}`,
         },
       ]);
-      loadRecent();
     } catch (error) {
       setMessages((prev) => [
         ...prev,
         {
           id: nextId("assistant"),
           role: "assistant",
-          content: `I could not start that research run. ${formatApiError(error)}`,
+          content: formatApiError(error),
           isError: true,
         },
       ]);
@@ -115,9 +175,11 @@ export default function HomePage() {
   };
 
   const hasMessages = messages.length > 0;
+  const textareaRefSync = textareaRef;
   const chatTitle = hasMessages
     ? messages[0].content.slice(0, 40) + (messages[0].content.length > 40 ? "…" : "")
     : "Research Assistant";
+  const hasCustomApi = Boolean(providerSettings.api_key || providerSettings.api_base);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#212121] text-[#ececec]">
@@ -144,6 +206,17 @@ export default function HomePage() {
           >
             <SquarePen className="h-[18px] w-[18px]" />
             New chat
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[#ececec] hover:bg-white/10"
+          >
+            <Settings className="h-[18px] w-[18px]" />
+            API settings
+            {hasCustomApi && (
+              <span className="ml-auto h-2 w-2 rounded-full bg-emerald-400" />
+            )}
           </button>
         </div>
 
@@ -204,6 +277,15 @@ export default function HomePage() {
             <Sparkles className="h-[18px] w-[18px]" />
             <span className="max-w-[260px] truncate">{chatTitle}</span>
           </div>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="API settings"
+            className="ml-auto flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-[#b4b4b4] hover:bg-white/10 hover:text-[#ececec]"
+          >
+            <Settings className="h-[18px] w-[18px]" />
+            <span className="hidden sm:inline">API settings</span>
+          </button>
         </header>
 
         {!hasMessages ? (
@@ -217,7 +299,7 @@ export default function HomePage() {
               setInput={setInput}
               isSending={isSending}
               onSubmit={() => submitQuery(input)}
-              textareaRef={textareaRef}
+              textareaRef={textareaRefSync}
             />
 
             <div className="mt-4 flex max-w-2xl flex-wrap justify-center gap-2">
@@ -232,6 +314,15 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
+            {!hasCustomApi && (
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="mt-5 text-sm text-[#8ab4f8] hover:underline"
+              >
+                Connect any AI API in API settings
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -246,12 +337,26 @@ export default function HomePage() {
                         </div>
                       </div>
                     ) : (
-                      <div key={message.id} className="min-w-0 flex-1 text-[15px] leading-7 text-[#ececec]">
+                      <div
+                        key={message.id}
+                        className={`min-w-0 flex-1 text-[15px] leading-7 ${
+                          message.isError ? "text-[#fca5a5]" : "text-[#ececec]"
+                        }`}
+                      >
                         <p className="whitespace-pre-wrap">{message.content}</p>
                         {message.meta && (
                           <p className="mt-1 font-mono text-xs text-[#b4b4b4]">
                             {message.meta}
                           </p>
+                        )}
+                        {message.isError && (
+                          <button
+                            type="button"
+                            onClick={() => setSettingsOpen(true)}
+                            className="mt-1 text-sm text-[#8ab4f8] hover:underline"
+                          >
+                            Open API settings
+                          </button>
                         )}
                       </div>
                     ),
@@ -276,7 +381,7 @@ export default function HomePage() {
                   setInput={setInput}
                   isSending={isSending}
                   onSubmit={() => submitQuery(input)}
-                  textareaRef={textareaRef}
+                  textareaRef={textareaRefSync}
                 />
                 <p className="mt-2 text-center text-xs text-[#b4b4b4]">
                   Research Assistant can make mistakes. Check important info.
@@ -286,6 +391,202 @@ export default function HomePage() {
           </>
         )}
       </div>
+
+      {settingsOpen && (
+        <ApiSettingsModal
+          initial={providerSettings}
+          onClose={() => setSettingsOpen(false)}
+          onSave={saveSettings}
+          onClear={clearSettings}
+        />
+      )}
+    </div>
+  );
+}
+
+function ApiSettingsModal({
+  initial,
+  onClose,
+  onSave,
+  onClear,
+}: {
+  initial: ProviderSettings;
+  onClose: () => void;
+  onSave: (settings: ProviderSettings) => void;
+  onClear: () => void;
+}) {
+  const [provider, setProvider] = React.useState<"openai" | "anthropic">(
+    initial.provider === "anthropic" ? "anthropic" : "openai",
+  );
+  const [apiBase, setApiBase] = React.useState(initial.api_base ?? "");
+  const [apiKey, setApiKey] = React.useState(initial.api_key ?? "");
+  const [model, setModel] = React.useState(initial.model ?? "");
+  const [headersText, setHeadersText] = React.useState(
+    initial.headers ? JSON.stringify(initial.headers, null, 2) : "",
+  );
+  const [error, setError] = React.useState("");
+
+  const basePlaceholder =
+    provider === "anthropic"
+      ? "https://api.anthropic.com/v1"
+      : "https://api.openai.com/v1";
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    let headers: Record<string, string> | undefined;
+    if (headersText.trim()) {
+      try {
+        const parsed = JSON.parse(headersText) as Record<string, unknown>;
+        headers = {};
+        for (const [key, value] of Object.entries(parsed)) {
+          headers[key] = String(value);
+        }
+      } catch {
+        setError("Extra headers must be valid JSON.");
+        return;
+      }
+    }
+    onSave({
+      provider,
+      api_base: apiBase.trim(),
+      api_key: apiKey.trim(),
+      model: model.trim(),
+      headers,
+    });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      onClick={onClose}
+    >
+      <form
+        onSubmit={submit}
+        onClick={(event) => event.stopPropagation()}
+        className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#2a2a2a] p-5 shadow-2xl"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-[#ececec]">API settings</h2>
+            <p className="mt-1 text-xs text-[#b4b4b4]">
+              Connect any OpenAI-compatible or Anthropic chat API.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close API settings"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#b4b4b4] hover:bg-white/10 hover:text-[#ececec]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-[#b4b4b4]">
+              Provider type
+            </span>
+            <select
+              value={provider}
+              onChange={(event) =>
+                setProvider(event.target.value === "anthropic" ? "anthropic" : "openai")
+              }
+              className="w-full rounded-lg border border-white/10 bg-[#3a3a3a] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+            >
+              <option value="openai">OpenAI-compatible</option>
+              <option value="anthropic">Anthropic Messages API</option>
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-[#b4b4b4]">
+              API base URL
+            </span>
+            <input
+              type="url"
+              value={apiBase}
+              onChange={(event) => setApiBase(event.target.value)}
+              placeholder={basePlaceholder}
+              className="w-full rounded-lg border border-white/10 bg-[#3a3a3a] px-3 py-2 text-sm text-white placeholder:text-[#7d7d7d] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+            />
+            <span className="mt-1 block text-xs text-[#8f8f8f]">
+              Leave empty for the default. Use your provider&apos;s base URL, for example Groq, OpenRouter, Ollama or Gemini&apos;s OpenAI endpoint.
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-[#b4b4b4]">
+              API key
+            </span>
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder="sk-..."
+              autoComplete="off"
+              className="w-full rounded-lg border border-white/10 bg-[#3a3a3a] px-3 py-2 text-sm text-white placeholder:text-[#7d7d7d] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-[#b4b4b4]">
+              Model
+            </span>
+            <input
+              type="text"
+              value={model}
+              onChange={(event) => setModel(event.target.value)}
+              placeholder="gpt-4o"
+              className="w-full rounded-lg border border-white/10 bg-[#3a3a3a] px-3 py-2 text-sm text-white placeholder:text-[#7d7d7d] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-[#b4b4b4]">
+              Extra headers (optional JSON)
+            </span>
+            <textarea
+              value={headersText}
+              onChange={(event) => setHeadersText(event.target.value)}
+              rows={2}
+              placeholder='{"X-Custom-Header": "value"}'
+              className="w-full resize-none rounded-lg border border-white/10 bg-[#3a3a3a] px-3 py-2 font-mono text-xs text-white placeholder:text-[#7d7d7d] focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+            />
+          </label>
+
+          <p className="text-xs text-[#8f8f8f]">
+            Settings are stored in this browser. For a server-wide default, set LLM_PROVIDER, LLM_API_BASE, LLM_API_KEY and LLM_MODEL in the backend .env.
+          </p>
+
+          {error && <p className="text-sm text-[#fca5a5]">{error}</p>}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onClear}
+            className="rounded-lg px-3 py-2 text-sm text-[#b4b4b4] hover:bg-white/10 hover:text-[#ececec]"
+          >
+            Clear
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg px-3 py-2 text-sm text-[#ececec] hover:bg-white/10"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#3b82f6] px-4 py-2 text-sm font-medium text-white hover:bg-[#2563eb]"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }
