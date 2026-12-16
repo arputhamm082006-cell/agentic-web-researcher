@@ -1,0 +1,8 @@
+[project]
+schema_migration_version = "20240101000000"
+remote_dump = ""
+
+[db]
+auto_migrate = false
+local_db_port = 5432
+local_db_password = "secret"

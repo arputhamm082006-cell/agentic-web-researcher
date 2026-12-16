@@ -1,0 +1,69 @@
+services:
+  - type: web
+    name: agentic-web-researcher-api
+    env: python
+    region: oregon
+    plan: starter
+    buildCommand: "./scripts/build-api.sh"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        fromGroup: database
+      - key: SUPABASE_URL
+        fromGroup: supabase
+      - key: SUPABASE_SECRET_KEY
+        fromGroup: supabase
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        fromGroup: supabase
+      - key: SUPABASE_JWT_ISSUER
+        fromGroup: supabase
+      - key: SUPABASE_JWT_AUDIENCE
+        fromGroup: supabase
+      - key: OPENAI_API_KEY
+        fromGroup: secrets
+      - key: TAVILY_API_KEY
+        fromGroup: secrets
+      - key: EMBEDDINGS_MODEL
+        value: text-embedding-3-small
+      - key: EXPORTS_S3_BUCKET
+        value: ""
+      - key: SECRET_KEY
+        fromGroup: secrets
+
+databases:
+  - name: agentic-web-researcher-db
+    databaseName: agentic_web_researcher
+    user: postgres
+    plan: starter
+
+envVarGroups:
+  - name: database
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+  - name: supabase
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_ISSUER
+        sync: false
+      - key: SUPABASE_JWT_AUDIENCE
+        sync: false
+  - name: secrets
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        sync: false

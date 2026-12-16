@@ -1,0 +1,46 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+jobs:
+  deploy-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "apps/api/pyproject.toml"
+      - run: pip install -e "apps/api[dev]"
+      - run: pytest apps/api/tests/unit --quiet
+      - name: Deploy API (Render)
+        run: echo "Push to Render configured via render.yaml + GitHub integration"
+        # Render auto-deploys from the repo if connected; secrets are managed in Render UI
+      - name: Post-deploy smoke test
+        run: |
+          echo "Smoke test should run against the production API base URL"
+          echo "Example: curl -fsS https://your-api.example.com/healthz"
+
+  deploy-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: "pnpm-lock.yaml"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+      - name: Deploy web (Vercel)
+        run: echo "Vercel auto-deploys from the repo if connected; NEXT_PUBLIC_* env vars set in Vercel"
+        # Vercel pulls from the connected repo and branch; preview/origin URLs configured there
+      - name: Post-deploy smoke test
+        run: |
+          echo "Smoke test should run against the production web URL"
+          echo "Example: curl -fsS https://your-app.vercel.app | grep -q 'Agentic Web Researcher'"

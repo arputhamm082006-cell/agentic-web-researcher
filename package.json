@@ -1,0 +1,37 @@
+{
+  "name": "agentic-web-researcher-platform",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm -r --parallel --stream dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api dev",
+    "build": "pnpm -r --parallel --stream build",
+    "build:web": "pnpm --filter web build",
+    "build:api": "pnpm --filter api build",
+    "lint": "pnpm -r --parallel --stream lint",
+    "type-check": "pnpm -r --parallel --stream type-check",
+    "test": "pnpm -r --parallel --stream test",
+    "test:web": "pnpm --filter web test",
+    "test:api": "pnpm --filter api test",
+    "seed": "pnpm --filter web exec next-rune seed",
+    "db:pull": "pnpm --filter api exec supabase db pull",
+    "db:reset": "pnpm --filter api exec supabase db reset",
+    "db:migrate": "pnpm --filter api exec supabase db migrate",
+    "db:rollback": "pnpm --filter api exec supabase db rollback",
+    "db:remote": "pnpm --filter api exec supabase db remote",
+    "db:link": "pnpm --filter api exec supabase link",
+    "db:status": "pnpm --filter api exec supabase db status",
+    "db:rewrite": "pnpm --filter api exec supabase db rewrite"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "prettier": "^3.4.2",
+    "eslint": "^9.18.0",
+    "globals": "^15.14.0"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "packageManager": "pnpm@9.15.0+"
+}

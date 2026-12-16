@@ -1,0 +1,211 @@
+upstage_solar_agents_research_platform/
+├── README.md
+├── docs
+│   └── IMPLEMENTATION_PLAN.md
+├── supabase
+│   ├── config.toml
+│   ├── migrations
+│   │   ├── 0001_extensions.sql
+│   │   └── 0002_application_tables.sql
+│   └── tests
+│       └── rls_test.sql
+├── apps
+│   ├── web
+│   │   ├── package.json
+│   │   ├── next.config.ts
+│   │   ├── tsconfig.json
+│   │   ├── postcss.config.mjs
+│   │   ├── eslint.config.mjs
+│   │   ├── vitest.config.ts
+│   │   ├── playwright.config.ts
+│   │   ├── public
+│   │   │   └── favicon.svg
+│   │   └── src
+│   │       ├── middleware.ts
+│   │       ├── app
+│   │       │   ├── layout.tsx
+│   │       │   ├── page.tsx
+│   │       │   ├── globals.css
+│   │       │   ├── error.tsx
+│   │       │   ├── not-found.tsx
+│   │       │   ├── login
+│   │       │   │   └── page.tsx
+│   │       │   ├── auth
+│   │       │   │   └── callback
+│   │       │   │       └── route.ts
+│   │       │   ├── research
+│   │       │   │   └── [runId]
+│   │       │   │       └── page.tsx
+│   │       │   └── history
+│   │       │       └── page.tsx
+│   │       ├── components
+│   │       │   ├── app-shell.tsx
+│   │       │   ├── mobile-nav.tsx
+│   │       │   ├── theme-provider.tsx
+│   │       │   ├── theme-toggle.tsx
+│   │       │   └── ui
+│   │       │       ├── button.tsx
+│   │       │       ├── input.tsx
+│   │       │       ├── dialog.tsx
+│   │       │       ├── tabs.tsx
+│   │       │       ├── badge.tsx
+│   │       │       ├── card.tsx
+│   │       │       ├── skeleton.tsx
+│   │       │       └── tooltip.tsx
+│   │       ├── features
+│   │       │   ├── research
+│   │       │   │   ├── query-composer.tsx
+│   │       │   │   ├── research-workspace.tsx
+│   │       │   │   ├── run-progress.tsx
+│   │       │   │   ├── agent-workflow-graph.tsx
+│   │       │   │   ├── event-timeline.tsx
+│   │       │   │   └── run-actions.tsx
+│   │       │   ├── sources
+│   │       │   │   ├── source-panel.tsx
+│   │       │   │   ├── source-card.tsx
+│   │       │   │   └── source-drawer.tsx
+│   │       │   ├── findings
+│   │       │   │   ├── findings-dashboard.tsx
+│   │       │   │   ├── claim-card.tsx
+│   │       │   │   ├── verification-badge.tsx
+│   │       │   │   └── contradiction-panel.tsx
+│   │       │   ├── reports
+│   │       │   │   ├── report-viewer.tsx
+│   │       │   │   ├── report-section.tsx
+│   │       │   │   ├── citation-link.tsx
+│   │       │   │   └── export-menu.tsx
+│   │       │   └── history
+│   │       │       ├── history-list.tsx
+│   │       │       └── run-status-badge.tsx
+│   │       ├── lib
+│   │       │   ├── api
+│   │       │   │   ├── client.ts
+│   │       │   │   ├── research.ts
+│   │       │   │   ├── exports.ts
+│   │       │   │   └── errors.ts
+│   │       │   ├── sse
+│   │       │   │   └── run-stream.ts
+│   │       │   ├── supabase
+│   │       │   │   ├── browser.ts
+│   │       │   │   └── server.ts
+│   │       │   ├── hooks
+│   │       │   │   ├── use-run-stream.ts
+│   │       │   │   ├── use-research-run.ts
+│   │       │   │   └── use-research-history.ts
+│   │       │   └── utils
+│   │       │       ├── cn.ts
+│   │       │       └── formatting.ts
+│   │       ├── types
+│   │       │   └── api.d.ts
+│   │       └── tests
+│   │           ├── unit
+│   │           │   └──
+│   │           └── e2e
+│   │               └──
+│   └── api
+│       ├── pyproject.toml
+│       ├── uv.lock
+│       ├── Dockerfile
+│       ├── app
+│       │   ├── main.py
+│       │   ├── core
+│       │   │   ├── config.py
+│       │   │   ├── logging.py
+│       │   │   ├── errors.py
+│       │   │   ├── security.py
+│       │   │   └── middleware.py
+│       │   ├── api
+│       │   │   ├── deps.py
+│       │   │   └── v1
+│       │   │       ├── router.py
+│       │   │       ├── health.py
+│       │   │       ├── research.py
+│       │   │       ├── events.py
+│       │   │       ├── findings.py
+│       │   │       └── exports.py
+│       │   ├── schemas
+│       │   │   ├── research.py
+│       │   │   ├── sources.py
+│       │   │   ├── claims.py
+│       │   │   ├── report.py
+│       │   │   ├── events.py
+│       │   │   └── errors.py
+│       │   ├── db
+│       │   │   ├── session.py
+│       │   │   ├── models.py
+│       │   │   └── repositories
+│       │   │       ├── runs.py
+│       │   │       ├── sources.py
+│       │   │       ├── claims.py
+│       │   │       ├── reports.py
+│       │   │       ├── events.py
+│       │   │       └── usage.py
+│       │   ├── agents
+│       │   │   ├── state.py
+│       │   │   ├── graph.py
+│       │   │   ├── orchestrator.py
+│       │   │   ├── planner.py
+│       │   │   ├── search_agent.py
+│       │   │   ├── extraction_agent.py
+│       │   │   ├── analysis_agent.py
+│       │   │   ├── verification_agent.py
+│       │   │   ├── report_agent.py
+│       │   │   ├── validation.py
+│       │   │   └── prompts
+│       │   │       ├── planner.md
+│       │   │       ├── extraction.md
+│       │   │       ├── analysis.md
+│       │   │       ├── verification.md
+│       │   │       └── report.md
+│       │   ├── services
+│       │   │   ├── openai_client.py
+│       │   │   ├── tavily_client.py
+│       │   │   ├── embeddings.py
+│       │   │   ├── url_normalizer.py
+│       │   │   ├── source_quality.py
+│       │   │   ├── evidence_store.py
+│       │   │   ├── checks.py
+│       │   │   └── budget.py
+│       │   ├── exports
+│       │   │   ├── markdown_renderer.py
+│       │   │   ├── html_renderer.py
+│       │   │   ├── pdf_renderer.py
+│       │   │   ├── storage.py
+│       │   │   └── templates
+│       │   │       └── report.html.j2
+│       │   ├── workers
+│       │   │   ├── executor.py
+│       │   │   ├── recovery.py
+│       │   │   └── events.py
+│       │   └── observability
+│       │       ├── logging.py
+│       │       └── metrics.py
+│       └── tests
+│           ├── unit
+│           │   └──
+│           ├── integration
+│           │   └──
+│           ├── contract
+│           │   └──
+│           ├── evals
+│           │   └──
+│           ├── fixtures
+│           │   └──
+│           └──
+└── .github
+    └── workflows
+        ├── ci.yml
+        └── deploy.yml
+├── package.json
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml
+├── render.yaml
+├── docker-compose.yml
+├── docker-compose.override.yml
+├── .gitignore
+├── .editorconfig
+├── .env.example
+├── LICENSE
+└── scripts
+    ├── export_openapi.py
+    └── verify_no_secrets.py
